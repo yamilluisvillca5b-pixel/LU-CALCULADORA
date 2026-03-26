@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>LU + Solución Ax=b</title>
+<style>
+    body { font-family: Arial; padding: 20px; }
+    table { border-collapse: collapse; margin: 10px 0; }
+    td { border: 1px solid #ccc; padding: 5px; }
+    input { width: 60px; }
+    button { margin: 10px; padding: 10px; }
+</style>
+</head>
+<body>
+
+<h2>Descomposición LU + Solución Ax=b</h2>
+
+<label>Tamaño (máx 6): </label>
+<input type="number" id="n" min="1" max="6" value="3">
+<button onclick="generar()">Generar</button>
+
+<br><br>
+
+<label>Método:</label>
+<select id="metodo">
+    <option value="doolittle">Doolittle</option>
+    <option value="crout">Crout</option>
+    <option value="cholesky">Cholesky</option>
+</select>
+
+<h3>Matriz A</h3>
+<div id="A"></div>
+
+<h3>Vector b</h3>
+<div id="b"></div>
+
+<button onclick="calcular()">Calcular</button>
+
+<h3>L</h3><div id="L"></div>
+<h3>U</h3><div id="U"></div>
+<h3>d = inv(L)*b</h3><div id="d"></div>
+<h3>x = inv(U)*d</h3><div id="x"></div>
+
+<script>
+
+function generar() {
+    let n = document.getElementById("n").value;
+
+    // Matriz A
+    let htmlA = "<table>";
+    for (let i=0;i<n;i++){
+        htmlA+="<tr>";
+        for (let j=0;j<n;j++){
+            htmlA+=`<td><input id="a${i}${j}" value="0"></td>`;
+        }
+        htmlA+="</tr>";
+    }
+    htmlA+="</table>";
+    document.getElementById("A").innerHTML = htmlA;
+
+    // Vector b
+    let htmlb = "<table>";
+    for (let i=0;i<n;i++){
+        htmlb+=`<tr><td><input id="b${i}" value="0"></td></tr>`;
+    }
+    htmlb+="</table>";
+    document.getElementById("b").innerHTML = htmlb;
+}
+
+function getA(n){
+    let A=[];
+    for(let i=0;i<n;i++){
+        A[i]=[];
+        for(let j=0;j<n;j++){
+            A[i][j]=parseFloat(document.getElementById(`a${i}${j}`).value);
+        }
+    }
+    return A;
+}
+
+function getb(n){
+    let b=[];
+    for(let i=0;i<n;i++){
+        b[i]=parseFloat(document.getElementById(`b${i}`).value);
+    }
+    return b;
+}
+
+function mostrar(M,id){
+    let html="<table>";
+    for(let i=0;i<M.length;i++){
+        html+="<tr>";
+        if(Array.isArray(M[i])){
+            for(let j=0;j<M.length;j++){
+                html+=`<td>${M[i][j].toFixed(4)}</td>`;
+            }
+        }else{
+            html+=`<td>${M[i].toFixed(4)}</td>`;
+        }
+        html+="</tr>";
+    }
+    html+="</table>";
+    document.getElementById(id).innerHTML=html;
+}
+
+// Multiplicar matriz por vector
+function multMV(M,v){
+    let r=[];
+    for(let i=0;i<M.length;i++){
+        let sum=0;
+        for(let j=0;j<M.length;j++){
+            sum+=M[i][j]*v[j];
+        }
+        r[i]=sum;
+    }
+    return r;
+}
+
+// Inversa (Gauss-Jordan)
+function inversa(M){
+    let n=M.length;
+    let I = Array.from({length:n}, (_,i)=>
+        Array.from({length:n}, (_,j)=> i===j?1:0));
+
+    for(let i=0;i<n;i++){
+        let piv=M[i][i];
+        for(let j=0;j<n;j++){
+            M[i][j]/=piv;
+            I[i][j]/=piv;
+        }
+        for(let k=0;k<n;k++){
+            if(k!==i){
+                let f=M[k][i];
+                for(let j=0;j<n;j++){
+                    M[k][j]-=f*M[i][j];
+                    I[k][j]-=f*I[i][j];
+                }
+            }
+        }
+    }
+    return I;
+}
+
+function calcular(){
+    let n=parseInt(document.getElementById("n").value);
+    let A=getA(n);
+    let b=getb(n);
+    let metodo=document.getElementById("metodo").value;
+
+    let L=Array.from({length:n},()=>Array(n).fill(0));
+    let U=Array.from({length:n},()=>Array(n).fill(0));
+
+    if(metodo==="doolittle"){
+        for(let i=0;i<n;i++){
+            L[i][i]=1;
+            for(let j=i;j<n;j++){
+                let sum=0;
+                for(let k=0;k<i;k++) sum+=L[i][k]*U[k][j];
+                U[i][j]=A[i][j]-sum;
+            }
+            for(let j=i+1;j<n;j++){
+                let sum=0;
+                for(let k=0;k<i;k++) sum+=L[j][k]*U[k][i];
+                L[j][i]=(A[j][i]-sum)/U[i][i];
+            }
+        }
+    }
+
+    // Inversas
+    let Linv = inversa(JSON.parse(JSON.stringify(L)));
+    let Uinv = inversa(JSON.parse(JSON.stringify(U)));
+
+    let d = multMV(Linv,b);
+    let x = multMV(Uinv,d);
+
+    mostrar(L,"L");
+    mostrar(U,"U");
+    mostrar(d,"d");
+    mostrar(x,"x");
+}
+
+generar();
+
+</script>
+</body>
+</html>
